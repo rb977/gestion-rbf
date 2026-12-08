@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%232f5fd0%22/%3E%3Ctext x=%2232%22 y=%2242%22 font-size=%2226%22 font-weight=%22700%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Arial%22%3ERB%3C/text%3E%3C/svg%3E"><meta name="robots" content="noindex,nofollow"><title>RB&amp;F · Gestion chantiers</title>
 <style>
 :root{
@@ -78,7 +78,7 @@ tr.clic{cursor:pointer}tr.clic:hover td{background:var(--accent-soft)}
 .ov{position:fixed;inset:0;background:rgba(10,15,25,.45);display:none;z-index:20;justify-content:flex-end}
 .ov.on{display:flex}
 .dr{width:min(720px,100%);height:100%;overflow:auto;background:var(--bg);padding:22px;box-shadow:-10px 0 30px rgba(0,0,0,.15)}
-.x{float:right;border:1px solid var(--line);background:var(--card);border-radius:10px;width:34px;height:34px;cursor:pointer;font-size:18px}
+.x{position:sticky;top:0;float:right;z-index:3;border:1px solid var(--line);background:var(--card);border-radius:10px;width:40px;height:40px;cursor:pointer;font-size:22px;line-height:1;box-shadow:var(--shadow)}.dr{padding-top:max(22px,calc(env(safe-area-inset-top) + 12px))}
 .al{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:10px 12px;margin:6px 0;color:var(--ink2)}
 .tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--card);font-size:12px;padding:6px 9px;border-radius:8px;display:none;z-index:40;white-space:nowrap;font-variant-numeric:tabular-nums}
 .note{margin-top:30px;color:var(--muted);font-size:12px;border-top:1px dashed var(--line);padding-top:12px}
@@ -389,7 +389,7 @@ function detail(code){
   const o=ops.find(x=>x.code===code); if(!o) return; const P=(D.postes[code]||[]);
   const mx=Math.max(1,...P.map(p=>Math.abs(p.d||0)));
   const al=(o.alertes||'').split(' ; ').filter(Boolean); if(estProv(o)) al.unshift('⏳ Situation du '+fdate(dateSitu(o))+' : les factures fournisseurs du mois sont saisies au plus tard le '+JOUR+' du mois suivant (le '+fdate(consolideLe(dateSitu(o)))+'). Dépenses incomplètes : marge probablement surestimée.');
-  document.getElementById('dr').innerHTML=`<button class="x" onclick="fermer()">×</button>
+  document.getElementById('dr').innerHTML=`<button class="x" aria-label="Fermer la fiche">×</button>
    <span class="pill" style="--c:${o.f.c};--cs:${o.f.cs}">${o.f.ic} ${o.f.lib}</span><span class="code">${esc(o.code)} · CdT ${esc(o.cdtL)}</span>
    <h1 style="margin-top:8px">${esc(titre(o.nom))}</h1><p class="sub">${esc(o.situ)}</p>
    <div class="kpis">
@@ -409,10 +409,16 @@ function detail(code){
       <div style="text-align:right;font-variant-numeric:tabular-nums;font-size:12.5px">${(v>0?'+':'')+eur(v)}</div></div>`}).join('')+`<div class="legend"><span><i style="background:var(--alert)"></i>dépense au-dessus du budget</span><span><i style="background:var(--ok)"></i>en dessous</span></div>`:'<p class="si">Pas encore de dépenses.</p>'}</div>
    <h2>TS &amp; avenants</h2><div class="panel"><table><tbody>
      <tr><td>Signés / en attente / refusés</td><td>${esc(o.ts||'—')}</td></tr><tr><td>TS et avenants signés</td><td>${eur(o.tsSignes)}</td></tr><tr><td>TS en attente de signature</td><td>${eur(o.tsAttente)}</td></tr><tr><td>Recettes hors marché</td><td>${eur(o.horsMarche)}</td></tr></tbody></table></div>`;
-  document.getElementById('ov').classList.add('on'); brancherCourbe(document.getElementById('cg'),o.code,o.tE);
+  const ov=document.getElementById('ov'); if(!ov.classList.contains('on')){try{history.pushState({fiche:code},'')}catch(e){}}
+  ov.classList.add('on'); document.getElementById('dr').scrollTop=0; brancherCourbe(document.getElementById('cg'),o.code,o.tE);
 }
-function fermer(){document.getElementById('ov').classList.remove('on');hideTip()}
-document.getElementById('ov').addEventListener('click',e=>{if(e.target.id==='ov')fermer()});
+// fermeture de la fiche (08/12/2026) : fonction globale (le bouton × l'appelle par onclick, or ce code est enfermé dans demarrer() dans l'application en ligne)
+// et bouton / geste « retour » du téléphone qui ferme la fiche au lieu de quitter l'application
+function fermer(depuisRetour){const ov=document.getElementById('ov'); if(!ov.classList.contains('on')) return; ov.classList.remove('on');hideTip();
+  if(depuisRetour!==true&&history.state&&history.state.fiche){try{history.back()}catch(e){}}}
+window.fermer=fermer;
+addEventListener('popstate',()=>fermer(true));
+document.getElementById('ov').addEventListener('click',e=>{if(e.target.id==='ov'||e.target.closest('.x'))fermer()});
 addEventListener('keydown',e=>{if(e.key==='Escape')fermer()});
 
 /* ---- navigation ---- */
